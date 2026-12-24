@@ -1,26 +1,32 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="fr" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SI A Banque PT, objectif 20/20</title>
-<meta name="description" content="Cours, formulaire, méthodes, pièges et annales corrigées de l'épreuve SI A de la Banque PT.">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('sia.theme') || 'dark'; } catch (e) { /* stockage bloqué : mode sombre */ }</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M7 22h5l4-13 4 13h5' fill='none' stroke='white' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>SI A Banque PT : cours, formulaire, méthodes et annales corrigées</title>
+<meta name="description" content="Réviser l'épreuve SI A de la Banque PT : cours en 13 thèmes, formulaire, méthodes, pièges et annales 2020 à 2026 corrigées question par question.">
+<link rel="canonical" href="https://adamovitch67.github.io/si-a-banque-pt/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://adamovitch67.github.io/si-a-banque-pt/">
+<meta property="og:title" content="SI A Banque PT : cours, méthodes et annales corrigées">
+<meta property="og:description" content="Cours en 13 thèmes, formulaire, méthodes, pièges et annales 2020 à 2026. Site de révision non officiel.">
+<meta name="theme-color" content="#f5f5f7">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('sia.theme') || 'light'; } catch (e) { /* stockage bloqué : mode clair */ }</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3CclipPath id='r'%3E%3Crect width='32' height='32' rx='8'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23r)'%3E%3Cpath fill='%23ff5433' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23c9b0ff' d='M16 0h16v16H16z'/%3E%3Cpath fill='%230b57d8' d='M0 16h16v16H0z'/%3E%3Cpath fill='%23ffbe2e' d='M16 16h16v16H16z'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="vendor/katex/katex.min.css">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 <header class="barre">
-  <button type="button" id="menu" aria-label="Ouvrir ou fermer le menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-  <a class="marque" href="#/">SI A <span>Banque PT</span></a>
-  <form role="search" class="cherche"><input type="search" id="q" placeholder="Chercher une formule, un piège, une année" aria-label="Recherche dans tout le site" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></form>
-  <button type="button" id="theme" aria-label="Changer de mode clair ou sombre"></button>
-</header>
-<div class="cadre">
+  <a class="marque" href="#/" aria-label="SI A, accueil">SI A</a>
   <nav id="nav" aria-label="Sections du site"></nav>
-  <main id="contenu" tabindex="-1"><noscript>Ce site a besoin de JavaScript. Il fonctionne sans connexion.</noscript></main>
-</div>
+  <form role="search" class="cherche"><input type="search" id="q" placeholder="Chercher" aria-label="Chercher une formule, un piège, une année" autocomplete="off" spellcheck="false"></form>
+  <button type="button" id="theme" aria-label="Changer de mode clair ou sombre"></button>
+  <a id="profil" href="#/profil"></a>
+</header>
+<main id="contenu" tabindex="-1"><noscript>Ce site a besoin de JavaScript. Il fonctionne sans connexion.</noscript></main>
+<footer><div><a href="#/sources">Sources et fiabilité</a><a href="#/schemas">Schémas</a><a href="#/glossaire">Notations et unités</a><span>Site non officiel, version du <span class="maj"></span></span><span class="avance"></span></div></footer>
 <script src="vendor/katex/katex.min.js"></script>
 <script src="data/base.js"></script>
 <script src="data/cours.js"></script>
@@ -33,5 +39,6 @@
 <script src="js/app.js"></script>
 <script src="js/search.js"></script>
 <script src="js/quiz.js"></script>
+<script src="js/comptes.js"></script>
 </body>
 </html>

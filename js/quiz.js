@@ -1,9 +1,9 @@
 'use strict';
 /* Entraînement : questions à révélation progressive et cartes mémoire, avec suivi enregistré. */
 (() => {
-  const S = window.SIA, { $, $$, esc, tex, texte, ligne, puces, etapes, acquis, note, encadre, badge, source, filtres, choix, passe, SUJ, COMP } = S.ui;
-  const MODES = { types: 'Questions types rédigées', annales: "Toutes les questions d'annales", cartes: 'Cartes mémoire' };
-  const ref = (s, n) => `<p class="src">[Source : <a href="#/annales/${s.id}/${n}">${esc(s.titre)} ${s.annee}, ${s.q[n].partie}/Q${n}</a>]</p>`;
+  const S = window.SIA, { $, $$, esc, tex, texte, ligne, puces, etapes, acquis, note, encadre, badge, source, filtres, choix, passe, SUJ, COMP, COURT } = S.ui;
+  const MODES = { types: 'Questions types', annales: 'Annales', cartes: 'Cartes mémoire' };
+  const ref = (s, n) => `<div class="src"><b>Source</b><div><p>${esc(s.titre)} ${s.annee} <a class="ref" href="#/annales/${s.id}/${n}">${s.q[n].partie}/Q${n}</a></p></div></div>`;
   let mode = 'types', file = [], pos = 0, vu = 0;
 
   /* Une fiche : { cle, theme, niveau, recto, pas: [[bouton, html], ...] } ; le HTML n'est construit qu'à l'affichage. */
@@ -27,12 +27,12 @@
     const z = $('#carte', r), x = file[pos];
     if (!x) { z.innerHTML = '<p>Rien à travailler avec ces filtres. Élargis-les, ou bravo.</p>'; return; }
     const e = acquis[x.cle];
-    z.innerHTML = `<p class="tag">${pos + 1} sur ${file.length}${e === 1 ? ', déjà maîtrisé' : e === -1 ? ', à revoir' : ''}</p><article class="carte"><header><h3>${ligne(x.titre)}</h3><span class="tag">${esc(S.themes[x.theme])}</span>${mode === 'annales' && x.niveau === 'Très fréquent' ? '' : badge(x.niveau)}</header>${x.recto()}${x.pas.slice(0, vu).map(p => p[1]()).join('')}
+    z.innerHTML = `<p class="tag">${pos + 1} sur ${file.length}${e === 1 ? ', déjà maîtrisé' : e === -1 ? ', à revoir' : ''}</p><article class="carte"><header><h3>${ligne(x.titre)}</h3><span class="tag">${COURT[x.theme]}</span>${mode === 'annales' && x.niveau === 'Très fréquent' ? '' : badge(x.niveau)}</header>${x.recto()}${x.pas.slice(0, vu).map(p => p[1]()).join('')}
       <div class="rang">${vu < x.pas.length ? `<button type="button" class="btn plein" data-pas>${x.pas[vu][0]}</button>` : `<button type="button" class="btn plein" data-note="1">Je savais faire</button><button type="button" class="btn" data-note="-1">À revoir</button>`}</div></article>
       <div class="rang"><button type="button" class="btn" data-va="-1"${pos ? '' : ' disabled'}>Précédente</button><button type="button" class="btn" data-va="1"${pos < file.length - 1 ? '' : ' disabled'}>Suivante</button><button type="button" class="btn" data-mele>Mélanger</button></div>`;
   }
 
-  S.vues.entrainement = () => ({ html: `<h1>Entraînement</h1><p class="intro">Cherche d'abord sur une feuille, puis révèle l'indice, la méthode et la rédaction. Ton résultat est gardé sur cet appareil.</p><div class="onglets">${Object.entries(MODES).map(([k, l]) => `<button type="button" class="btn" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>${filtres(['theme', 'niveau', 'etat'])}<div id="carte"></div>`,
+  S.vues.entrainement = () => ({ html: `<h1>S'entraîner</h1><p class="intro">Cherche d'abord sur une feuille, puis révèle l'indice, la méthode et la rédaction.</p><div class="onglets">${Object.entries(MODES).map(([k, l]) => `<button type="button" class="btn" data-mode="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>${filtres(['theme', 'niveau', 'etat'])}<div id="carte"></div>`,
     apres(r) {
       const refaire = () => { const f = choix(r); file = PAQUETS[mode]().filter(x => passe(x, f)); pos = vu = 0; dessiner(r); };
       const va = d => { pos = Math.max(0, Math.min(file.length - 1, pos + d)); vu = 0; dessiner(r); $('#carte', r).scrollIntoView({ block: 'nearest' }); };

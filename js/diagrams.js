@@ -53,5 +53,25 @@
     ['ciseaux', 'cinematique', 'fermeture-geometrique', 'Structure ciseaux', "Deux barres de même longueur, articulées en leur milieu $F$ : $HEDG$ reste un rectangle, donc la plateforme 3 est en translation verticale. [Source : Grande salle Pierre Boulez 2024, Q10 à Q14]", 460, 280, () =>
       HA(60, 380, 236) + T(388, 241, '0') + L(70, 74, 350, 74) + T(360, 79, '3') + L(110, 224, 310, 84, 'b') + L(310, 224, 110, 84, 'r') + T(248, 116, '1', 'b') + T(160, 110, '2', 'r') + L(110, 74, 110, 84) + L(110, 224, 110, 236) + pt(110, 224) + pt(110, 84) + pt(210, 154) + `<rect x="294" y="74" width="32" height="20" class="bl"/><rect x="294" y="214" width="32" height="22" class="bl"/>` + pt(310, 84) + pt(310, 224) + T(90, 220, 'H', 'e') + T(92, 96, 'E', 'e') + T(336, 98, 'D') + T(336, 224, 'G') + T(210, 178, 'F', 'm') + A(110, 224, 46, 0, 35, 'v') + T(164, 212, 'θ₁', 'v') + F([[110, 262], [310, 262]]) + T(210, 278, 'λ', 'm')],
   ];
+  /* Une forme et un motif par famille : système (états, pois), mécanique (engrenage, hachures),
+     asservissements (réponse, ondes), énergie (éclair, chevrons). Le « 20 » de l'accueil réunit les quatre. */
+  const MOTIFS = [
+    ['width="30" height="30"', '#c9b0ff', '<circle cx="15" cy="15" r="12" fill="#4a1d9e"/>'],
+    ['width="26" height="26" patternTransform="rotate(-45)"', '#ff5433', '<rect width="26" height="13" fill="#5c0c2b"/>'],
+    ['width="52" height="24"', '#0b57d8', '<path d="M-26 12Q-13 -2 0 12T26 12T52 12T78 12" fill="none" stroke="#97d6ff" stroke-width="8"/>'],
+    ['width="36" height="24"', '#ffbe2e', '<path d="M-4 24L18 5L40 24M-4 0L18 -19L40 0" fill="none" stroke="#7d3600" stroke-width="8"/>'],
+  ];
+  const motif = (k, id) => `<pattern id="${id}" patternUnits="userSpaceOnUse" ${MOTIFS[k][0]}><rect width="60" height="60" fill="${MOTIFS[k][1]}"/>${MOTIFS[k][2]}</pattern>`;
+  const engrenage = (N, R, r) => Array.from({ length: N * 4 }, (_, i) => { const a = (Math.floor(i / 4) + [.0, .14, .36, .5][i % 4]) * 2 * P / N, q = [r, R, R, r][i % 4]; return `${i ? 'L' : 'M'}${n(160 + q * Math.cos(a))} ${n(110 + q * Math.sin(a))}`; }).join('') + 'Z';
+  const reponse = () => { let d = 'M10 200'; for (let x = 0; x <= 300; x += 3) { const u = x / 20, w = Math.sqrt(1 - .09); d += `L${10 + x} ${n(200 - 118 * (1 - Math.exp(-.3 * u) * (Math.cos(w * u) + .3 / w * Math.sin(w * u))))}`; } return d + 'L310 200Z'; };
+  const FORMES = [
+    '<circle cx="62" cy="72" r="50"/><circle cx="258" cy="72" r="50"/><circle cx="160" cy="166" r="42"/><path d="M112 60H208V84H112ZM84 108L104 94L142 142L122 158ZM236 108L216 94L178 142L198 158Z"/>',
+    `<path clip-rule="evenodd" d="${engrenage(12, 106, 84)}M160 74a36 36 0 1 0 .1 0Z"/>`,
+    `<path d="${reponse()}"/>`,
+    '<path d="M186 4L84 122H148L126 216L236 88H168Z"/>',
+  ];
+  window.SIA.forme = k => `<svg viewBox="0 0 320 220" aria-hidden="true"><defs>${motif(k, 'mf' + k)}<clipPath id="fo${k}">${FORMES[k]}</clipPath></defs><g clip-path="url(#fo${k})"><rect class="glisse" x="-120" y="-120" width="560" height="460" fill="url(#mf${k})"/></g></svg>`;
+  window.SIA.vingt = () => { const part = (k, x, y, w, h) => `<svg x="${x}" y="${y}" width="${w}" height="${h}"><rect class="glisse" x="-120" y="-120" width="620" height="460" fill="url(#mv${k})"/></svg>`;
+    return `<svg class="vingt" viewBox="0 0 640 372" role="img" aria-label="Le nombre 20, rempli par les motifs des quatre familles de thèmes"><defs>${[0, 1, 2, 3].map(k => motif(k, 'mv' + k)).join('')}<clipPath id="chiffres"><text x="320" y="356" text-anchor="middle" textLength="624" lengthAdjust="spacingAndGlyphs">20</text></clipPath></defs><g clip-path="url(#chiffres)">${part(1, 0, 0, 320, 186)}${part(0, 320, 0, 320, 186)}${part(2, 0, 186, 320, 186)}${part(3, 320, 186, 320, 186)}</g><rect class="fente" y="180" width="640" height="13"/></svg>`; };
   window.SIA.schemas = D.map(([id, theme, notion, titre, legende, w, h, dessin]) => ({ id, theme, notion, titre, legende, svg: () => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${titre}">${dessin()}</svg>` }));
 })();
