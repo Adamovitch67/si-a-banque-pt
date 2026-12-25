@@ -33,10 +33,13 @@
   const ligne = s => texte(s).replace(/^<div class="p">([\s\S]*)<\/div>$/, '$1');
   const puces = a => `<ul>${(a || []).map(x => `<li>${ligne(x)}</li>`).join('')}</ul>`;
   const etapes = a => `<ol>${(a || []).map(x => `<li>${ligne(x)}</li>`).join('')}</ol>`;
-  /* La demande d'un énoncé : sa dernière phrase, sans couper une formule. */
+  /* La demande d'un énoncé : sa dernière phrase qui interroge ou qui porte un infinitif. Un point ne finit une phrase que devant un espace. */
+  const DEMANDE = /\?\s*$|^\s*(?!Quatre )(?:(?:En|Puis|Y) )?[A-Za-zÀ-ÿ]+(?:er|ir|re)[ ,]|^\s*(?:À|Au|Avec|Dans|En|Par|Pour|Sans|Sur) .*, (?:en |puis )?[a-zà-ÿ]+(?:er|ir|re) /;
   function demande(s) {
-    const g = [], p = s.replace(/\$\$?[^$]+\$\$?/g, m => `\u0002${g.push(m) - 1}\u0002`).replace(/\n+/g, ' ').match(/[^.?]+[.?]?/g) || [s];
-    return (p.filter(x => x.trim().length > 24).pop() || p[p.length - 1]).trim().replace(/\u0002(\d+)\u0002/g, (_, i) => g[i].replace(/\$\$/g, '$'));
+    const g = [], p = s.replace(/\$\$?[^$]+\$\$?/g, m => `\u0002${g.push(m) - 1}\u0002`).replace(/:\s*\n+/g, ': ').split(/\n\n+/).flatMap(b => b.replace(/\n/g, ' ').match(/(?:[^.?]|[.?](?=\S))+[.?]?/g) || []);
+    let i = p.findLastIndex(x => DEMANDE.test(x)); if (i < 0) i = p.length - 1;
+    const seule = p[i].length > 26 || p[i].includes('\u0002');  // « Sont-elles respectées ? » ne dit rien sans la phrase d'avant
+    return p.slice(seule ? i : Math.max(0, i - 1), i + 1).join(' ').trim().replace(/\u0002(\d+)\u0002/g, (_, i) => g[i].replace(/\$\$/g, '$'));
   }
 
   /* ---------- progression ---------- */
@@ -140,7 +143,7 @@
     const m = S.meta, max = Math.max(...S.sujets.flatMap(s => ORDRE.map(t => nbQ(s, t))));
     const cellule = (s, t) => { const n = nbQ(s, t), r = n / max, x = Math.round(r <= .5 ? 10 + 60 * r : 76 + 24 * r); return `<td>${n ? `<a class="${x >= 60 ? 'inv' : ''}" style="background:color-mix(in srgb, var(--rampe) ${x}%, var(--surface))" href="#/annales/${s.id}/${t}" title="${esc(COURT[t])}, ${s.annee} : ${pl(n, 'question')}">${n}</a>` : '<span>·</span>'}</td>`; };
     const suivi = [['Formules', compte('f:'), S.formulaire.length, 'formules'], ['Méthodes', compte('m:'), S.methodes.length, 'methodes'], ['Questions', compte('q:'), m.questions + S.banque.length, 'entrainement']];
-    return `${m.partiel ? `<p class="ruban">Version provisoire : ${m.questions} questions corrigées sur ${m.questions_total}, pas encore relues. <a href="#/sources">En savoir plus</a></p>` : ''}
+    return `${m.partiel ? `<p class="ruban">Version provisoire : ${m.questions} questions corrigées sur ${m.questions_total}, ${m.relues} relues. <a href="#/sources">En savoir plus</a></p>` : ''}
     <section class="hero">${S.vingt()}<h1>Vise 20 en SI A.</h1><p class="intro">Le cours, les méthodes et les annales de la Banque PT, de ${m.annees[0]} à ${m.annees[1]}.</p>
       <p class="actions"><a class="btn plein" href="#/entrainement">S'entraîner</a>${dernier.h ? `<a class="lien reprendre" href="${esc(dernier.h)}">Reprendre : ${esc(dernier.t)}</a>` : '<a class="lien" href="#/annales">Voir les annales</a>'}</p></section>
     <section class="tuiles">${FAMILLES.map(([f, l, d], k) => `<article class="tuile"><h2><a href="#/famille/${cleF(f)}">${f}.</a></h2><p>${d}</p><ul>${l.map(t => `<li><a class="lien" href="#/cours/${t}">${COURT[t]}</a></li>`).join('')}</ul>${S.forme(k)}</article>`).join('')}</section>
@@ -223,7 +226,7 @@
     <h2>Lire une référence</h2><section class="groupe">${encadre('cours', '<p>La question 30 de la partie IV. Touche la référence pour ouvrir la question. Les pages du sujet et du corrigé sont données en bas de chaque question.</p>', 'IV/Q30')}${encadre('cours', '<p>Une formule : thème 4, formule 7. Une méthode porte un M devant : M4.2. Ces numéros marchent aussi dans la recherche.</p>', '4.7')}${encadre('cours', "<p>Rappel ajouté hors annales, ou réponse sans corrigé officiel.</p>", COMP)}${encadre('cours', "<p>Erreur ou doute relevé dans l'énoncé ou le corrigé. L'explication est dans la question.</p>", '⚠ à vérifier')}${encadre('cours', `<p>Socle : tombé dans au moins ${S.meta.partiel ? S.meta.sujets : 4} sujets sur ${S.meta.sujets}. Fréquent : ${S.meta.partiel ? '1 sujet' : '2 ou 3 sujets'}. 18-20 : question difficile, qui départage.${S.meta.partiel ? ` Calcul provisoire, sur ${S.meta.sujets} sujets complets.` : ''}</p>`, 'Priorités')}</section>
     <h2>Les documents</h2>${table(['Année', 'Sujet', 'Énoncé', 'Corrigé', 'Fiche'], [...S.sujets].reverse().map(s => [s.annee, `<a href="#/annales/${s.id}">${esc(s.titre)}</a>`, `Banque PT, ${s.pages_sujet} pages`, s.fichier_corrige ? `UPSTI, ${s.pages_corrige} pages` : 'Aucun, réponses non officielles', `${etatSujet(s)}, ${s.questions.length} sur ${s.total_questions}`]))}
     ${encadre('cours', `<p>Les blocs « Cours détaillé » marqués <b>Cours de PT</b> reformulent quatre documents de C. Bellier (PTET), « Analyser et modéliser les mécanismes » (séquence 2), « Dimensionner et concevoir les guidages » (séquence 3), « Poutres droites » (séquence 4), sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA</a>, et le cours de dynamique. Ces blocs suivent la même licence. Des démonstrations et des exemples ont été ajoutés ; ceux qui ne viennent pas du cours portent ${COMP}.</p>`, 'Les cours')}
-    <h2>À savoir</h2><section class="groupe">${puces([...(S.meta.partiel ? ['Aucune fiche n\'a encore été relue par un second lecteur.'] : []), 'Les fiches sont rédigées par une IA (Claude) à partir des documents ci-dessus. Vérifie dans le corrigé en cas de doute.', 'Les énoncés et les corrigés sont reformulés. Les documents d\'origine ne sont pas reproduits ici.', "Ce site n'est affilié ni à la Banque PT ni à l'UPSTI."])}</section>`;
+    <h2>À savoir</h2><section class="groupe">${puces([...(S.meta.partiel ? [`${S.meta.relues} questions sur ${S.meta.questions_total} ont été refaites et contrôlées par un second lecteur. La relecture continue.`] : []), 'Les fiches sont rédigées par une IA (Claude) à partir des documents ci-dessus. Vérifie dans le corrigé en cas de doute.', 'Les énoncés et les corrigés sont reformulés. Les documents d\'origine ne sont pas reproduits ici.', "Ce site n'est affilié ni à la Banque PT ni à l'UPSTI."])}</section>`;
   vues.introuvable = () => '<h1>Page introuvable</h1><p>Ce lien ne mène à rien. <a href="#/">Revenir à l\'accueil</a>.</p>';
 
   /* ---------- routeur et événements ---------- */
