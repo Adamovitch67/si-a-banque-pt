@@ -112,7 +112,8 @@
   const parTheme = (l, carte, vide) => ORDRE.map(t => { const x = l.filter(y => y.theme === t); return x.length ? `<section class="groupe"><h2>${repere(t)}<a href="#/cours/${t}">${COURT[t]}</a></h2>${x.map(carte).join('')}</section>` : ''; }).join('') || `<p>${vide}</p>`;
 
   const carteQuestion = (s, q) => `<details class="carte question${{ 1: ' su', '-1': ' revoir' }[acquis[`q:${s.id}/${q.num}`]] || ''}" id="q${q.num}" data-q="${s.id}/${q.num}"><summary><b class="num"><span class="cache">Question </span>${q.num}</b><span class="dem">${ligne(demande(q.enonce))}</span>${q.alerte ? '<span class="tag alerte" title="Erreur ou doute signalé">⚠<span class="mot"> à vérifier</span></span>' : ''}${q.niveau === 'discriminante' ? '<span class="niv n3" title="Question discriminante">16-20</span>' : ''}</summary><div class="corps"></div></details>`;
-  const corpsQuestion = (s, q) => `<div class="enonce">${texte(q.enonce)}</div>${encadre('reponse', texte(q.reponse), s.fichier_corrige ? '' : `Réponse ${COMP}`)}${q.alerte ? encadre('alerte', texte(q.alerte)) : ''}
+  const boutonSujet = k => `<button type="button" class="btn lire" data-lire="${k}">Voir le sujet</button>`;
+  const corpsQuestion = (s, q) => `<div class="enonce">${texte(q.enonce)}</div>${boutonSujet(`${s.id}/${q.num}`)}${encadre('reponse', texte(q.reponse), s.fichier_corrige ? '' : `Réponse ${COMP}`)}${q.alerte ? encadre('alerte', texte(q.alerte)) : ''}
     ${plus('Démarche pas à pas', encadre('methode', etapes(q.demarche), 'Démarche'))}${plus('Rédaction modèle', encadre('jury', texte(q.redaction)))}${plus('Piège et vérification', encadre('piege', texte(q.piege)) + encadre('verif', texte(q.verification)))}
     <div class="src"><b>Source</b><div><p>${esc(s.titre)} ${s.annee}, partie ${q.partie}, question ${q.num}. Sujet p. ${q.page_sujet}${q.page_corrige ? `, corrigé UPSTI p. ${q.page_corrige}` : ', corrigé non officiel'}.</p></div></div>
     ${q.formules.some(f => FOR[f]) || q.methodes.some(m => MET[m]) ? `<div class="src"><b>À revoir</b><ul class="liens">${q.formules.map(lienF).join('')}${q.methodes.map(lienM).join('')}</ul></div>` : ''}
@@ -226,7 +227,7 @@
     <h2>Lire une référence</h2><section class="groupe">${encadre('cours', '<p>La question 30 de la partie IV. Touche la référence pour ouvrir la question. Les pages du sujet et du corrigé sont données en bas de chaque question.</p>', 'IV/Q30')}${encadre('cours', '<p>Une formule : thème 4, formule 7. Une méthode porte un M devant : M4.2. Ces numéros marchent aussi dans la recherche.</p>', '4.7')}${encadre('cours', "<p>Rappel ajouté hors annales, ou réponse sans corrigé officiel.</p>", COMP)}${encadre('cours', "<p>Erreur ou doute relevé dans l'énoncé ou le corrigé. L'explication est dans la question.</p>", '⚠ à vérifier')}${encadre('cours', `<p>Socle : tombé dans au moins ${S.meta.partiel ? S.meta.sujets : 4} sujets sur ${S.meta.sujets}. Fréquent : ${S.meta.partiel ? '1 sujet' : '2 ou 3 sujets'}. 18-20 : question difficile, qui départage.${S.meta.partiel ? ` Calcul provisoire, sur ${S.meta.sujets} sujets complets.` : ''}</p>`, 'Priorités')}</section>
     <h2>Les documents</h2>${table(['Année', 'Sujet', 'Énoncé', 'Corrigé', 'Fiche'], [...S.sujets].reverse().map(s => [s.annee, `<a href="#/annales/${s.id}">${esc(s.titre)}</a>`, `Banque PT, ${s.pages_sujet} pages`, s.fichier_corrige ? `UPSTI, ${s.pages_corrige} pages` : 'Aucun, réponses non officielles', `${etatSujet(s)}, ${s.questions.length} sur ${s.total_questions}`]))}
     ${encadre('cours', `<p>Les blocs « Cours détaillé » marqués <b>Cours de PT</b> reformulent quatre documents de C. Bellier (PTET), « Analyser et modéliser les mécanismes » (séquence 2), « Dimensionner et concevoir les guidages » (séquence 3), « Poutres droites » (séquence 4), sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA</a>, et le cours de dynamique. Ces blocs suivent la même licence. Des démonstrations et des exemples ont été ajoutés ; ceux qui ne viennent pas du cours portent ${COMP}.</p>`, 'Les cours')}
-    <h2>À savoir</h2><section class="groupe">${puces([...(S.meta.partiel ? [`${S.meta.relues} questions sur ${S.meta.questions_total} ont été refaites et contrôlées par un second lecteur. La relecture continue.`] : []), 'Les fiches sont rédigées par une IA (Claude) à partir des documents ci-dessus. Vérifie dans le corrigé en cas de doute.', 'Les énoncés et les corrigés sont reformulés. Les documents d\'origine ne sont pas reproduits ici.', "Ce site n'est affilié ni à la Banque PT ni à l'UPSTI."])}</section>`;
+    <h2>À savoir</h2><section class="groupe">${puces([...(S.meta.partiel ? [`${S.meta.relues} questions sur ${S.meta.questions_total} ont été refaites et contrôlées par un second lecteur. La relecture continue.`] : []), 'Les fiches sont rédigées par une IA (Claude) à partir des documents ci-dessus. Vérifie dans le corrigé en cas de doute.', 'Les énoncés et les corrigés sont reformulés. Le lecteur montre des extraits des sujets de la Banque PT ; les corrigés de l\'UPSTI ne sont pas reproduits.', "Ce site n'est affilié ni à la Banque PT ni à l'UPSTI."])}</section>`;
   vues.introuvable = () => '<h1>Page introuvable</h1><p>Ce lien ne mène à rien. <a href="#/">Revenir à l\'accueil</a>.</p>';
 
   /* ---------- routeur et événements ---------- */
@@ -238,11 +239,11 @@
     const [nom = '', ...args] = decodeURIComponent(location.hash.slice(2)).split('/'), v = (Object.hasOwn(vues, nom) ? vues[nom] : vues.introuvable)(...args), r = typeof v === 'string' ? { html: v } : v;
     nav.innerHTML = MENU.map(([k, l]) => `<a href="#/${k}"${k === (PARENT[nom] || nom) ? ' aria-current="page"' : ''}>${l}</a>`).join('');
     const moi = stock.compte(), pr = $('#profil'); pr.innerHTML = moi ? `<b>${esc([...moi.nom][0].toUpperCase())}</b>` : PERSONNE; pr.setAttribute('aria-label', moi ? `Profil de ${moi.nom}` : 'Ton profil, se connecter'); pr.toggleAttribute('aria-current', nom === 'profil');
-    avancement(); main.innerHTML = r.html; main.dataset.vue = nom || 'accueil'; r.apres?.(main);
+    S.lecteur.ferme(); avancement(); main.innerHTML = r.html; main.dataset.vue = nom || 'accueil'; r.apres?.(main);
     document.title = nom ? `${($('h1', main)?.textContent || '').replace(/^\d+/, '')} | SI A Banque PT` : TITRE;
     if (['cours', 'annales'].includes(nom) && args[0]) ecrit('dernier', { h: location.hash, t: document.title.split(' | ')[0] });
     const c = r.cible && document.getElementById(r.cible);
-    if (c) { if (c.tagName === 'DETAILS') { c.open = true; if (c.dataset.q || c.dataset.f) remplir(c); } c.classList.add('cible'); c.scrollIntoView(); } else scrollTo(0, 0);
+    if (c) { if (c.tagName === 'DETAILS') { c.open = true; if (c.dataset.q || c.dataset.f) remplir(c); if (c.dataset.q) S.lecteur.auto(c.dataset.q); } c.classList.add('cible'); c.scrollIntoView(); } else scrollTo(0, 0);
     if (nom !== 'recherche') { $('#q').value = ''; main.focus({ preventScroll: true }); }
   }
   /* L'avancée vient de changer ailleurs : autre appareil ou autre onglet. */
@@ -266,7 +267,7 @@
   document.addEventListener('submit', e => e.preventDefault());
   document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); } });
 
-  S.ui = { $, $$, esc, tex, texte, ligne, puces, etapes, demande, acquis, note, encadre, badge, source, filtres, choix, passe, corpsQuestion, SUJ, COMP, COURT, NUM, num, pl, coches, stock, jauge, rangee, repere, lienF, lienM, route, rafraichir, ORDRE };
+  S.ui = { $, $$, esc, tex, texte, ligne, puces, etapes, demande, acquis, note, encadre, badge, source, filtres, choix, passe, boutonSujet, SUJ, COMP, COURT, NUM, num, pl, coches, stock, jauge, rangee, repere, lienF, lienM, route, rafraichir, ORDRE };
   addEventListener('hashchange', route);
   addEventListener('DOMContentLoaded', () => { mode(document.documentElement.dataset.theme); $('.maj').textContent = new Date(S.meta.maj + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }); route(); });
 })();
