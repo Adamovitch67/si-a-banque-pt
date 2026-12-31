@@ -9,7 +9,17 @@
   const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
   /* ---------- texte : paragraphes, listes, gras, code, formules ---------- */
-  const tex = (t, bloc) => katex.renderToString(t.replace(/(\d),(?=\d)/g, '$1{,}'), { displayMode: !!bloc, throwOnError: false, strict: false });
+  /* Une ligne « A \qquad B » devient deux formules, pour que B passe dessous quand la place manque. Rien n'est coupé dans une accolade, un \left ou un \begin. */
+  function morceaux(t) {
+    const l = []; let prof = 0, d = 0;
+    for (const m of t.matchAll(/\\(?:begin|left)(?![a-z])|\\(?:end|right)(?![a-z])|\\q?quad(?![a-z])|\\.|[{}]/g)) {
+      if (/^(\{|\\begin|\\left)$/.test(m[0])) prof++; else if (/^(\}|\\end|\\right)$/.test(m[0])) prof--;
+      else if (!prof && m[0].endsWith('quad')) { l.push(t.slice(d, m.index)); d = m.index + m[0].length; }
+    }
+    return [...l, t.slice(d)].filter(x => x.trim());
+  }
+  const rendu = (t, bloc) => katex.renderToString(t.replace(/(\d),(?=\d)/g, '$1{,}'), { displayMode: !!bloc, throwOnError: false, strict: false });
+  const tex = (t, bloc) => bloc ? morceaux(t).map(x => rendu(x, true)).join('') : rendu(t);
   function texte(s) {
     const g = [], met = h => `\u0001${g.push(h) - 1}\u0001`;  // formules et code mis de côté pendant la mise en forme
     s = String(s ?? '')
@@ -17,7 +27,7 @@
       .replace(/`([^`\n]+)`/g, (_, c) => met(`<code>${esc(c)}</code>`))
       .replace(/\$\$([\s\S]+?)\$\$/g, (_, t) => met(`<div class="eq">${tex(t, true)}</div>`))
       .replace(/\$([^$]+)\$([,.;)]*)/g, (_, t, p) => met(tex(p ? `${t}\\mathclose{\\text{${p}}}` : t).replace(/<span class="katex-base">/g, '<i class="co">\u200b</i>$&').replace('<i class="co">\u200b</i>', '')));  // seuls endroits où une formule peut passer à la ligne
-    s = esc(s).replace(/ ([%;:?!»])/g, '\u00a0$1').replace(/([\d\u0001]) (?=(?:dB|rad|tr|m|mm|cm|km|s|ms|min|h|N|kN|MPa|Pa|bar|V|A|W|kW|Hz|kHz|kg|g|J|°C)(?![\wÀ-ÿ']))/g, '$1\u00a0').replace(/\u0001\d+\u0001(?:[,.;:)]+|[\u00a0\u202f][^\s\u0001<*]+)/g, '<span class="nb">$&</span>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\[Complément\]/g, COMP);
+    s = esc(s).replace(/ ([%;:?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/([\d\u0001]) (?=(?:dB|rad|tr|m|mm|cm|km|s|ms|min|h|N|kN|MPa|Pa|bar|V|A|W|kW|Hz|kHz|kg|g|J|°C)(?![\wÀ-ÿ']))/g, '$1\u00a0').replace(/\u0001\d+\u0001(?:[,.;:)]+|[\u00a0\u202f][^\s\u0001<*]+)/g, '<span class="nb">$&</span>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\[Complément\]/g, COMP);
     return s.split(/\n{2,}/).map(b => {
       let h = '', par = [], li = [], o = 'ul';
       const finP = () => { if (par.length) h += `<div class="p">${par.join(' ')}</div>`; par = []; };
@@ -85,11 +95,13 @@
   const badge = n => NIV[n] ? `<span class="niv ${NIV[n][0]}" title="${n}">${NIV[n][1]}</span>` : '';
   const ENC = { formule: 'Formule', hypo: 'Hypothèses obligatoires', methode: 'Méthode', jury: 'Rédaction jury', piege: 'Piège', verif: 'Vérification rapide', reponse: 'Réponse', alerte: 'Attention', cours: "L'essentiel" };
   const encadre = (type, contenu, titre) => `<section class="enc ${type}"><h4>${titre || ENC[type]}</h4><div>${contenu}</div></section>`;
+  const nu = (html, type = '') => `<div class="enc nu ${type}"><div>${html}</div></div>`;  // sans étiquette : le titre juste au-dessus dit déjà ce que c'est
   const plus = (titre, html) => `<details class="plus"><summary>${titre}</summary>${html}</details>`;
   const fil = (...l) => `<nav class="fil" aria-label="Fil d'Ariane">${l.map(([h, t]) => `<a href="#/${h}">${t}</a>`).join('')}</nav>`;
   const rangee = (href, debut, titre, desc, fin) => `<a class="rangee" href="#/${href}">${debut}<span class="r-t"><b>${titre}</b>${desc ? `<small>${desc}</small>` : ''}</span><span class="r-f">${fin || ''}</span></a>`;
   const refQ = (id, n) => `<a class="ref" href="#/annales/${id}/${n}">${SUJ[id].q[n] ? SUJ[id].q[n].partie + '/' : ''}Q${n}</a>`;
-  const refs = (l, titre) => `<div class="src"><b>${titre}</b><div>${l.map(s => `<p><a class="ref-s" href="#/annales/${s.sujet}">${esc(SUJ[s.sujet].titre)} ${SUJ[s.sujet].annee}</a> ${s.questions.map(n => refQ(s.sujet, n)).join(' ')}</p>`).join('')}</div></div>`;
+  const refs = (l, titre) => { const h = l.map(s => `<p><a class="ref-s" href="#/annales/${s.sujet}">${esc(SUJ[s.sujet].titre)} ${SUJ[s.sujet].annee}</a> ${s.questions.map(n => refQ(s.sujet, n)).join(' ')}</p>`).join('');
+    return l.length > 2 ? `<details class="src pli"><summary><b>${titre}</b><span>${l.length} sujets, ${pl(l.reduce((n, s) => n + s.questions.length, 0), 'question')}</span></summary><div>${h}</div></details>` : `<div class="src"><b>${titre}</b><div>${h}</div></div>`; };
   const duCours = s => `<div class="src"><b>Source</b><div><p><a class="ref-s" href="#/sources">Cours de PT</a> ${esc(s)}</p></div></div>`;
   const source = it => it.sources?.length ? refs(it.sources, 'Source') : it.cours ? duCours(it.cours) : `<div class="src"><b>Source</b><div><p>${COMP} Rappel de cours, absent des questions déjà analysées.</p></div></div>`;
   const lienF = id => FOR[id] ? `<li><a href="#/cours/${FOR[id].theme}/f-${id}">${num(id)}${ligne(FOR[id].libelle)}</a></li>` : '';
@@ -100,7 +112,7 @@
   const suiteF = f => `${encadre('hypo', puces(f.hypotheses))}${plus(f.verif ? 'Piège et vérification' : 'Piège', encadre('piege', texte(f.piege)) + (f.verif ? encadre('verif', texte(f.verif)) : ''))}${source(f)}`;
   const ligneFormule = f => `<details class="carte ligne-f${acquis['f:' + f.id] === 1 ? ' su' : ''}" id="f-${f.id}" data-f="${f.id}"><summary><h3>${num(f.id)}${ligne(f.libelle)}</h3>${badge(f.niveau)}<div class="eq">${tex(f.latex, true)}</div></summary><div class="corps"></div></details>`;
   const carteFormule = f => `<article class="carte formulaire" id="f-${f.id}"><header><h3>${num(f.id)}${ligne(f.libelle)}</h3>${badge(f.niveau)}${boutonAcquis('f:' + f.id)}</header>
-    ${encadre('formule', `<div class="eq">${tex(f.latex, true)}</div>${varsF(f)}`)}
+    ${nu(`<div class="eq">${tex(f.latex, true)}</div>${varsF(f)}`, 'formule')}
     ${suiteF(f)}</article>`;
   const carteMethode = (m, ouvert) => `<details class="carte" id="${m.id}"${ouvert ? ' open' : ''}><summary><h3>${num(m.id)}${ligne(m.libelle)}</h3>${badge(m.niveau)}</summary><div class="corps">
     ${m.quand ? encadre('cours', texte(m.quand), 'Quand') : ''}${encadre('methode', etapes(m.etapes), 'Étapes')}${encadre('jury', texte(m.redaction))}${m.controle ? encadre('verif', texte(m.controle)) : ''}${source(m)}${boutonAcquis('m:' + m.id)}</div></details>`;
@@ -111,10 +123,10 @@
   /* Range une liste de cartes sous le titre de leur thème. */
   const parTheme = (l, carte, vide) => ORDRE.map(t => { const x = l.filter(y => y.theme === t); return x.length ? `<section class="groupe"><h2>${repere(t)}<a href="#/cours/${t}">${COURT[t]}</a></h2>${x.map(carte).join('')}</section>` : ''; }).join('') || `<p>${vide}</p>`;
 
-  const carteQuestion = (s, q) => `<details class="carte question${{ 1: ' su', '-1': ' revoir' }[acquis[`q:${s.id}/${q.num}`]] || ''}" id="q${q.num}" data-q="${s.id}/${q.num}"><summary><b class="num"><span class="cache">Question </span>${q.num}</b><span class="dem">${ligne(demande(q.enonce))}</span>${q.alerte ? '<span class="tag alerte" title="Erreur ou doute signalé">⚠<span class="mot"> à vérifier</span></span>' : ''}${q.niveau === 'discriminante' ? '<span class="niv n3" title="Question discriminante">16-20</span>' : ''}</summary><div class="corps"></div></details>`;
+  const carteQuestion = (s, q) => `<details class="carte question${{ 1: ' su', '-1': ' revoir' }[acquis[`q:${s.id}/${q.num}`]] || ''}" id="q${q.num}" data-q="${s.id}/${q.num}"><summary><b class="num"><span class="cache">Question </span>${q.num}</b><span class="dem">${ligne(demande(q.enonce))}</span>${q.alerte ? '<span class="tag alerte" title="Erreur ou doute signalé">⚠<span class="cache"> Erreur ou doute signalé</span></span>' : ''}${q.niveau === 'discriminante' ? '<span class="niv n3" title="Question discriminante">16-20</span>' : ''}</summary><div class="corps"></div></details>`;
   const boutonSujet = k => `<button type="button" class="btn lire" data-lire="${k}">Voir le sujet</button>`;
-  const corpsQuestion = (s, q) => `<div class="enonce">${texte(q.enonce)}</div>${boutonSujet(`${s.id}/${q.num}`)}${encadre('reponse', texte(q.reponse), s.fichier_corrige ? '' : `Réponse ${COMP}`)}${q.alerte ? encadre('alerte', texte(q.alerte)) : ''}
-    ${plus('Démarche pas à pas', encadre('methode', etapes(q.demarche), 'Démarche'))}${plus('Rédaction modèle', encadre('jury', texte(q.redaction)))}${plus('Piège et vérification', encadre('piege', texte(q.piege)) + encadre('verif', texte(q.verification)))}
+  const corpsQuestion = (s, q) => `${demande(q.enonce) === q.enonce.trim() ? '' : `<div class="enonce">${texte(q.enonce)}</div>`}${boutonSujet(`${s.id}/${q.num}`)}${encadre('reponse', texte(q.reponse), s.fichier_corrige ? '' : `Réponse ${COMP}`)}${q.alerte ? encadre('alerte', texte(q.alerte)) : ''}
+    ${plus('Démarche pas à pas', nu(etapes(q.demarche)))}${plus('Rédaction modèle', nu(texte(q.redaction)))}${plus('Piège et vérification', encadre('piege', texte(q.piege)) + encadre('verif', texte(q.verification)))}
     <div class="src"><b>Source</b><div><p>${esc(s.titre)} ${s.annee}, partie ${q.partie}, question ${q.num}. Sujet p. ${q.page_sujet}${q.page_corrige ? `, corrigé UPSTI p. ${q.page_corrige}` : ', corrigé non officiel'}.</p></div></div>
     ${q.formules.some(f => FOR[f]) || q.methodes.some(m => MET[m]) ? `<div class="src"><b>À revoir</b><ul class="liens">${q.formules.map(lienF).join('')}${q.methodes.map(lienM).join('')}</ul></div>` : ''}
     <div class="suite">${boutonAcquis(`q:${s.id}/${q.num}`)}<span>${s.q[q.num - 1] ? `<a href="#/annales/${s.id}/${q.num - 1}">← Question ${q.num - 1}</a>` : ''}${s.q[+q.num + 1] ? `<a href="#/annales/${s.id}/${+q.num + 1}">Question ${+q.num + 1} →</a>` : ''}</span></div>`;
@@ -204,7 +216,7 @@
     const parts = ORDRE.map(t => [t, nbQ(s, t)]).filter(x => x[1]);
     const bloc = (t, h) => `<details class="carte"><summary><h3>${t}</h3></summary><div class="corps">${h}</div></details>`;
     return { cible: theme || !cible ? '' : 'q' + cible, html: `${fil(['annales', 'Annales'])}<h1>${esc(s.titre)}</h1><p class="intro">${s.annee}. ${esc(s.systeme)}.</p>
-      <dl class="chiffres">${[[`${s.questions.length} sur ${s.total_questions}`, 'questions corrigées'], [`${Math.round(DUREE / s.total_questions)} min`, 'par question'], [s.pages_sujet, "pages d'énoncé"], [s.fichier_corrige ? 'UPSTI' : 'Aucun', s.fichier_corrige ? 'corrigé, reformulé' : 'corrigé officiel']].map(([a, b]) => `<div><dt>${b}</dt><dd>${a}</dd></div>`).join('')}</dl>
+      <p class="bilan">${s.questions.length < s.total_questions ? `${s.questions.length} questions corrigées sur ${s.total_questions}` : `${s.total_questions} questions`} en ${DUREE / 60} h, soit environ ${Math.round(DUREE / s.total_questions)} min chacune. ${s.pages_sujet} pages d'énoncé.${s.fichier_corrige ? ' Réponses reformulées depuis le corrigé UPSTI.' : ''}</p>
       ${parts.length ? `<div class="parts" aria-hidden="true">${parts.map(([t, x]) => `<a tabindex="-1" style="flex:${x}" class="f${famille(t) + 1}" href="#/annales/${id}/${t}" title="${esc(COURT[t])} : ${pl(x, 'question')}"${t === theme ? ' aria-current="true"' : ''}>${ORDRE.indexOf(t) + 1}</a>`).join('')}</div><ul class="puces" style="margin-bottom:2rem">${parts.map(([t, x]) => `<li><a href="#/annales/${id}/${t}"${t === theme ? ' aria-current="true"' : ''}><b>${ORDRE.indexOf(t) + 1}</b>${COURT[t]} × ${x}</a></li>`).join('')}</ul>` : ''}
       ${s.fichier_corrige ? '' : `<p class="avis">${COMP} Il n'existe pas de corrigé dans le dossier de départ : les réponses ont été rédigées par une IA (Claude) et ne sont pas officielles.</p>`}${s.questions.length ? '' : "<p>Ce sujet n'est pas encore analysé.</p>"}
       ${s.questions.length ? '<section class="groupe">' : ''}${s.fonction_globale ? bloc('Le système et ses hypothèses', encadre('cours', texte(s.fonction_globale), 'Fonction globale') + encadre('cours', texte(s.contexte) + puces(s.chaines), 'Description') + encadre('hypo', puces(s.hypotheses), "Hypothèses de l'énoncé")) + bloc('Difficultés et stratégie', texte(s.difficultes) + encadre('jury', puces(s.conseils), 'Conseils')) : ''}
@@ -224,7 +236,7 @@
   vues.glossaire = () => { const g = S.glossaire;
     return `${fil(['cours', 'Cours'])}<h1>Notations et unités</h1><p class="intro">${COMP} Les notations communes à tout le site.</p><h2>Conventions</h2><section class="groupe">${g.conventions.map(([a, b]) => encadre('cours', texte(b), ligne(a))).join('')}</section><h2>Notations</h2>${table(['Symbole', 'Sens', 'Unité', 'Thème'], g.notations.map(n => [tex(n[1]), ligne(n[2]), ligne(n[3]), COURT[n[0]] || '']))}<h2>Conversions</h2>${table(['Grandeur', 'De', 'Vers', 'Opération', 'Exemple'], g.conversions.map(c => [ligne(c[0]), ligne(c[1]), ligne(c[2]), tex(c[3]), ligne(c[4])]))}<h2>Valeurs à connaître sans calculatrice</h2>${table(['Sujet', 'Valeurs'], g.valeurs.map(v => [ligne(v[0]), ligne(v[1])]))}`; };
   vues.sources = () => `<h1>Sources et fiabilité</h1><p class="intro">D'où vient chaque élément, et jusqu'où lui faire confiance.</p>
-    <h2>Lire une référence</h2><section class="groupe">${encadre('cours', '<p>La question 30 de la partie IV. Touche la référence pour ouvrir la question. Les pages du sujet et du corrigé sont données en bas de chaque question.</p>', 'IV/Q30')}${encadre('cours', '<p>Une formule : thème 4, formule 7. Une méthode porte un M devant : M4.2. Ces numéros marchent aussi dans la recherche.</p>', '4.7')}${encadre('cours', "<p>Rappel ajouté hors annales, ou réponse sans corrigé officiel.</p>", COMP)}${encadre('cours', "<p>Erreur ou doute relevé dans l'énoncé ou le corrigé. L'explication est dans la question.</p>", '⚠ à vérifier')}${encadre('cours', `<p>Socle : tombé dans au moins ${S.meta.partiel ? S.meta.sujets : 4} sujets sur ${S.meta.sujets}. Fréquent : ${S.meta.partiel ? '1 sujet' : '2 ou 3 sujets'}. 18-20 : question difficile, qui départage.${S.meta.partiel ? ` Calcul provisoire, sur ${S.meta.sujets} sujets complets.` : ''}</p>`, 'Priorités')}</section>
+    <h2>Lire une référence</h2><section class="groupe">${encadre('cours', '<p>La question 30 de la partie IV. Touche la référence pour ouvrir la question. Les pages du sujet et du corrigé sont données en bas de chaque question.</p>', 'IV/Q30')}${encadre('cours', '<p>Une formule : thème 4, formule 7. Une méthode porte un M devant : M4.2. Ces numéros marchent aussi dans la recherche.</p>', '4.7')}${encadre('cours', "<p>Rappel ajouté hors annales, ou réponse sans corrigé officiel.</p>", COMP)}${encadre('cours', "<p>Erreur ou doute relevé dans l'énoncé ou le corrigé. L'explication est dans la question.</p>", '⚠')}${encadre('cours', `<p>Socle : tombé dans au moins ${S.meta.partiel ? S.meta.sujets : 4} sujets sur ${S.meta.sujets}. Fréquent : ${S.meta.partiel ? '1 sujet' : '2 ou 3 sujets'}. 18-20 : question difficile, qui départage.${S.meta.partiel ? ` Calcul provisoire, sur ${S.meta.sujets} sujets complets.` : ''}</p>`, 'Priorités')}</section>
     <h2>Les documents</h2>${table(['Année', 'Sujet', 'Énoncé', 'Corrigé', 'Fiche'], [...S.sujets].reverse().map(s => [s.annee, `<a href="#/annales/${s.id}">${esc(s.titre)}</a>`, `Banque PT, ${s.pages_sujet} pages`, s.fichier_corrige ? `UPSTI, ${s.pages_corrige} pages` : 'Aucun, réponses non officielles', `${etatSujet(s)}, ${s.questions.length} sur ${s.total_questions}`]))}
     ${encadre('cours', `<p>Les blocs « Cours détaillé » marqués <b>Cours de PT</b> reformulent quatre documents de C. Bellier (PTET), « Analyser et modéliser les mécanismes » (séquence 2), « Dimensionner et concevoir les guidages » (séquence 3), « Poutres droites » (séquence 4), sous licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr">CC BY-NC-SA</a>, et le cours de dynamique. Ces blocs suivent la même licence. Des démonstrations et des exemples ont été ajoutés ; ceux qui ne viennent pas du cours portent ${COMP}.</p>`, 'Les cours')}
     <h2>À savoir</h2><section class="groupe">${puces([...(S.meta.partiel ? [`${S.meta.relues} questions sur ${S.meta.questions_total} ont été refaites et contrôlées par un second lecteur. La relecture continue.`] : []), 'Les fiches sont rédigées par une IA (Claude) à partir des documents ci-dessus. Vérifie dans le corrigé en cas de doute.', 'Les énoncés et les corrigés sont reformulés. Le lecteur montre des extraits des sujets de la Banque PT ; les corrigés de l\'UPSTI ne sont pas reproduits.', "Ce site n'est affilié ni à la Banque PT ni à l'UPSTI."])}</section>`;
@@ -241,7 +253,7 @@
     const moi = stock.compte(), pr = $('#profil'); pr.innerHTML = moi ? `<b>${esc([...moi.nom][0].toUpperCase())}</b>` : PERSONNE; pr.setAttribute('aria-label', moi ? `Profil de ${moi.nom}` : 'Ton profil, se connecter'); pr.toggleAttribute('aria-current', nom === 'profil');
     S.lecteur.ferme(); avancement(); main.innerHTML = r.html; main.dataset.vue = nom || 'accueil'; r.apres?.(main);
     document.title = nom ? `${($('h1', main)?.textContent || '').replace(/^\d+/, '')} | SI A Banque PT` : TITRE;
-    if (['cours', 'annales'].includes(nom) && args[0]) ecrit('dernier', { h: location.hash, t: document.title.split(' | ')[0] });
+    if ((nom === 'cours' && S.themes[args[0]]) || (nom === 'annales' && SUJ[args[0]])) ecrit('dernier', { h: location.hash, t: document.title.split(' | ')[0] });
     const c = r.cible && document.getElementById(r.cible);
     if (c) { if (c.tagName === 'DETAILS') { c.open = true; if (c.dataset.q || c.dataset.f) remplir(c); if (c.dataset.q) S.lecteur.auto(c.dataset.q); } c.classList.add('cible'); c.scrollIntoView(); } else scrollTo(0, 0);
     if (nom !== 'recherche') { $('#q').value = ''; main.focus({ preventScroll: true }); }

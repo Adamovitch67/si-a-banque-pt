@@ -69,7 +69,7 @@
     if (/TOKEN|USER/.test(panne)) return 'Ta connexion a expiré. Déconnecte-toi puis reconnecte-toi : ce que tu as coché ici sera gardé.';
     return 'Pas encore enregistré en ligne : ce sera fait dès que le réseau revient.';
   }
-  const lance = () => { clearTimeout(minuterie); minuterie = 0; return file = file.then(synchro).then(() => { panne = ''; le = Date.now(); }, e => { panne = e.message; }).then(() => { const z = $('.bilan'); if (z) z.textContent = bilan(); }); };
+  const lance = () => { clearTimeout(minuterie); minuterie = 0; return file = file.then(synchro).then(() => { panne = ''; le = Date.now(); }, e => { panne = e.message; }).then(() => { const z = $('.avis.bilan'); if (z) z.textContent = bilan(); }); };
   S.change = () => { clearTimeout(minuterie); minuterie = setTimeout(lance, 1500); };
   addEventListener('online', lance);
   document.addEventListener('visibilitychange', () => { if (!document.hidden || minuterie) lance(); });
